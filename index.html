@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Misteri Hantu &amp; Harta Karun</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      min-height: 100vh;
+      background: radial-gradient(circle at 50% 20%, #1d1633 0%, #0b0a14 65%, #050509 100%);
+      color: #f3effa;
+      font-family: "Courier New", Courier, monospace;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      overflow: hidden;
+    }
+    canvas#mist {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .wrap {
+      position: relative;
+      z-index: 2;
+      width: min(500px, 100%);
+      display: grid;
+      gap: 18px;
+      text-align: center;
+    }
+    .ghost-stage {
+      height: 110px;
+      display: grid;
+      place-items: center;
+    }
+    .ghost {
+      width: 72px;
+      height: 86px;
+      background: #f4f1ff;
+      border-radius: 40px 40px 14px 14px;
+      position: relative;
+      box-shadow: 0 0 36px rgba(190, 165, 255, 0.45);
+      animation: float 2.8s ease-in-out infinite;
+    }
+    .ghost::before, .ghost::after {
+      content: "";
+      position: absolute;
+      bottom: -10px;
+      width: 24px;
+      height: 20px;
+      background: #f4f1ff;
+      border-radius: 0 0 50% 50%;
+    }
+    .ghost::before { left: 0; box-shadow: 24px 0 0 #f4f1ff, 48px 0 0 #f4f1ff; }
+    .ghost::after { display: none; }
+    .eyes {
+      position: absolute;
+      top: 32px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 14px;
+    }
+    .eye {
+      width: 10px;
+      height: 14px;
+      background: #171226;
+      border-radius: 50%;
+      animation: blink 4s infinite;
+    }
+    .blush {
+      position: absolute;
+      top: 48px;
+      width: 10px;
+      height: 5px;
+      background: rgba(255, 130, 175, 0.55);
+      border-radius: 50%;
+    }
+    .blush.l { left: 12px; }
+    .blush.r { right: 12px; }
+    @keyframes float {
+      0%, 100% { transform: translateY(0px) rotate(-2deg); }
+      50% { transform: translateY(-14px) rotate(2deg); }
+    }
+    @keyframes blink {
+      0%, 94%, 100% { transform: scaleY(1); }
+      97% { transform: scaleY(0.15); }
+    }
+    .card {
+      background: rgba(16, 13, 28, 0.82);
+      border: 1px solid rgba(196, 174, 255, 0.28);
+      border-radius: 18px;
+      padding: 24px 22px;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+    }
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #c9b5ff;
+      background: rgba(176, 148, 255, 0.12);
+      border: 1px solid rgba(176, 148, 255, 0.3);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 12px;
+    }
+    h1 {
+      font-size: clamp(19px, 4.2vw, 24px);
+      margin-bottom: 10px;
+      line-height: 1.3;
+    }
+    .riddle {
+      font-family: system-ui, -apple-system, sans-serif;
+      font-size: 14px;
+      line-height: 1.7;
+      color: #ddd6f3;
+      margin-bottom: 18px;
+    }
+    .options {
+      display: grid;
+      gap: 10px;
+    }
+    button {
+      padding: 12px 14px;
+      border-radius: 10px;
+      border: 1px solid rgba(205, 185, 255, 0.32);
+      background: rgba(255, 255, 255, 0.05);
+      color: #f6f2ff;
+      font: inherit;
+      font-size: 13px;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.12s ease;
+    }
+    button:hover {
+      background: rgba(190, 165, 255, 0.2);
+      transform: translateY(-1px);
+    }
+    .feedback {
+      margin-top: 12px;
+      font-size: 12px;
+      min-height: 18px;
+      color: #ff9eb5;
+    }
+    .letter {
+      display: none;
+      background: #fcf7ee;
+      color: #241d2e;
+      border-radius: 14px;
+      padding: 26px 22px;
+      text-align: center;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+      animation: pop 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .letter.show { display: block; }
+    .letter .stamp {
+      font-size: 10.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #8f6b7b;
+      margin-bottom: 10px;
+    }
+    .letter .treasure {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(20px, 5vw, 26px);
+      font-weight: 700;
+      color: #2c1d33;
+      line-height: 1.4;
+      margin: 12px 0 18px;
+    }
+    .letter button {
+      background: #241d2e;
+      color: #fcf7ee;
+      border: none;
+      padding: 10px 18px;
+    }
+    @keyframes pop {
+      from { opacity: 0; transform: scale(0.85) translateY(12px); }
+      to { opacity: 1; transform: scale(1) translateY(0); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="mist"></canvas>
+
+  <main class="wrap">
+    <div class="ghost-stage">
+      <div class="ghost" id="ghost">
+        <div class="eyes">
+          <div class="eye"></div>
+          <div class="eye"></div>
+        </div>
+        <div class="blush l"></div>
+        <div class="blush r"></div>
+      </div>
+    </div>
+
+    <section class="card" id="quizCard">
+      <div class="badge" id="stepBadge">TEKA-TEKI 1 / 2</div>
+      <h1 id="title">Hantu Penjaga Harta</h1>
+      <p class="riddle" id="riddle"></p>
+      <div class="options" id="options"></div>
+      <div class="feedback" id="feedback"></div>
+    </section>
+
+    <section class="letter" id="letterCard">
+      <div class="stamp">SURAT RAHASIA · TERBUKA</div>
+      <div style="font-size:32px;">📜✨</div>
+      <div class="treasure">harta karun ketemu, veloz cantik ya</div>
+      <button id="replayBtn" type="button">Main Lagi</button>
+    </section>
+  </main>
+
+  <script>
+    const stages = [
+      {
+        badge: "TEKA-TEKI 1 / 2",
+        title: "Pintu Pertama Terkunci",
+        riddle: "Aku nggak punya kaki tapi suka melayang, muncul pas lampu dimatiin, dan sekarang lagi ngejagain surat rahasia. Siapa aku?",
+        options: [
+          { text: "Hantu lucu penjaga surat", ok: true },
+          { text: "Kipas angin rusak", ok: false },
+          { text: "Tagihan akhir bulan", ok: false }
+        ],
+        wrong: "Wkwk bukan itu, coba tebak lagi."
+      },
+      {
+        badge: "TEKA-TEKI 2 / 2",
+        title: "Kunci Terakhir Peti Harta",
+        riddle: "Kalau peti ini dibuka, isinya cuma ada satu fakta mutlak yang nggak bisa dibantah. Apa itu?",
+        options: [
+          { text: "Harta karun berisi koin emas", ok: false },
+          { text: "Kebenaran sejati tentang Veloz", ok: true },
+          { text: "Peta pulang ke masa lalu", ok: false }
+        ],
+        wrong: "Hampir bener, pilih yang paling jujur."
+      }
+    ];
+
+    let idx = 0;
+    const quizCard = document.getElementById("quizCard");
+    const letterCard = document.getElementById("letterCard");
+    const stepBadge = document.getElementById("stepBadge");
+    const titleEl = document.getElementById("title");
+    const riddleEl = document.getElementById("riddle");
+    const optionsEl = document.getElementById("options");
+    const feedbackEl = document.getElementById("feedback");
+    const replayBtn = document.getElementById("replayBtn");
+
+    function renderStage() {
+      const s = stages[idx];
+      stepBadge.textContent = s.badge;
+      titleEl.textContent = s.title;
+      riddleEl.textContent = s.riddle;
+      feedbackEl.textContent = "";
+      optionsEl.innerHTML = "";
+
+      s.options.forEach((opt) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.textContent = opt.text;
+        btn.addEventListener("click", () => {
+          if (opt.ok) {
+            idx += 1;
+            if (idx < stages.length) {
+              renderStage();
+            } else {
+              quizCard.style.display = "none";
+              letterCard.classList.add("show");
+              spawnBurst();
+            }
+          } else {
+            feedbackEl.textContent = s.wrong;
+          }
+        });
+        optionsEl.appendChild(btn);
+      });
+    }
+
+    replayBtn.addEventListener("click", () => {
+      idx = 0;
+      letterCard.classList.remove("show");
+      quizCard.style.display = "block";
+      renderStage();
+    });
+
+    renderStage();
+
+    // Kabut & partikel sparkle
+    const canvas = document.getElementById("mist");
+    const ctx = canvas.getContext("2d");
+    const particles = [];
+    let w, h, dpr;
+
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      w = canvas.width = Math.floor(window.innerWidth * dpr);
+      h = canvas.height = Math.floor(window.innerHeight * dpr);
+    }
+
+    function addParticle(x, y, burst = false) {
+      particles.push({
+        x: x ?? Math.random() * w,
+        y: y ?? Math.random() * h,
+        r: (Math.random() * (burst ? 3.2 : 2) + 0.8) * dpr,
+        vx: (Math.random() - 0.5) * (burst ? 5 : 0.35) * dpr,
+        vy: (burst ? (Math.random() - 0.7) * 5 : -(Math.random() * 0.35 + 0.1)) * dpr,
+        a: burst ? 1 : Math.random() * 0.55 + 0.15,
+        fade: burst ? 0.015 : 0,
+        color: burst
+          ? ["#ffd166", "#ff9dbc", "#c9b5ff", "#ffffff"][Math.floor(Math.random() * 4)]
+          : "rgba(210, 198, 255, 0.7)"
+      });
+    }
+
+    function spawnBurst() {
+      for (let i = 0; i < 65; i++) addParticle(w / 2, h / 2, true);
+    }
+
+    window.addEventListener("resize", resize);
+    resize();
+    for (let i = 0; i < 40; i++) addParticle();
+
+    function loop() {
+      ctx.clearRect(0, 0, w, h);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        if (p.fade) p.a -= p.fade;
+        else if (p.y < -10) {
+          p.y = h + 10;
+          p.x = Math.random() * w;
+        }
+        ctx.globalAlpha = Math.max(0, p.a);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fill();
+        if (p.a <= 0) particles.splice(i, 1);
+      }
+      ctx.globalAlpha = 1;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
